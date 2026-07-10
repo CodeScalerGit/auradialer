@@ -1,0 +1,1 @@
+// my proper landing page .. like this should load .. when !!! when someone opens my application !!! got it !! 
