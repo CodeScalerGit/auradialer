@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { findUserByEmail, getSession } from "@/lib/auth";
+import { allowedCreations } from "@/lib/roles";
 
 export async function POST(req: NextRequest) {
     const session = await getSession();
@@ -26,12 +27,6 @@ export async function POST(req: NextRequest) {
             { status: 400 }
         );
     }
-
-    const allowedCreations: Record<string, string> = {
-        PLATFORM_ADMIN: "ORG_MANAGER",
-        ORG_MANAGER: "COMPANY_MANAGER",
-        COMPANY_MANAGER: "EMPLOYEE",
-    };
 
     if (allowedCreations[user.role.name] !== role) {
         return NextResponse.json({ error: "not allowed" }, { status: 403 });
@@ -80,4 +75,53 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(newUser, { status: 201 });
+}
+
+// added: GET /api/users - list direct reports, scoped by org/compnay
+export async function GET() {
+    const session = await getSession();
+
+    if (session === null) {
+        return NextResponse.json({ error: "not logged in" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { id: session.userId },
+        include: { role: true },
+    });
+
+    if (!user) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const managedRoleName = allowedCreations[user.role.name];
+
+    if (!managedRoleName) {
+        return NextResponse.json({ error: "not allowed" }, { status: 403 });
+    }
+
+    const where: Record<string, unknown> = { role: { name: managedRoleName } };
+
+    if (user.role.name === "ORG_MANAGER") {
+        where.organizationId = user.organizationId;
+    } else if (user.role.name === "COMPANY_MANAGER") {
+        where.organizationId = user.organizationId;
+        where.companyId = user.companyId;
+    }
+
+    const users = await prisma.user.findMany({
+        where,
+        select: {
+            id: true,
+            email: true,
+            name: true,
+            role: { select: { name: true } },
+            organizationId: true,
+            companyId: true,
+            createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json(users, { status: 200 });
 }
