@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { findUserByEmail, getSession } from "@/lib/auth";
+
+export async function POST(req: NextRequest) {
+    const session = await getSession();
+
+    if (session === null) {
+        return NextResponse.json({ error: "not logged in" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { id: session.userId },
+        include: { role: true },
+    });
+
+    if (!user) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const { email, role, organizationId, companyId } = await req.json();
+
+    if (!email) {
+        return NextResponse.json(
+            { error: "email is required" },
+            { status: 400 }
+        );
+    }
+
+    const allowedCreations: Record<string, string> = {
+        PLATFORM_ADMIN: "ORG_MANAGER",
+        ORG_MANAGER: "COMPANY_MANAGER",
+        COMPANY_MANAGER: "EMPLOYEE",
+    };
+
+    if (allowedCreations[user.role.name] !== role) {
+        return NextResponse.json({ error: "not allowed" }, { status: 403 });
+    }
+
+    const existingUser = await findUserByEmail(email);
+
+    if (existingUser) {
+        return NextResponse.json(
+            { error: "user with this email already exists" },
+            { status: 400 }
+        );
+    }
+
+    const roleRecord = await prisma.role.findUnique({
+        where: { name: role },
+    });
+
+    if (!roleRecord) {
+        return NextResponse.json(
+            { error: "invalid role" },
+            { status: 400 }
+        );
+    }
+
+    let targetOrgId: string | undefined;
+    let targetCompanyId: string | undefined;
+
+    if (user.role.name === "PLATFORM_ADMIN") {
+        targetOrgId = organizationId;
+    } else if (user.role.name === "ORG_MANAGER") {
+        targetOrgId = user.organizationId ?? undefined;
+        targetCompanyId = companyId;
+    } else if (user.role.name === "COMPANY_MANAGER") {
+        targetOrgId = user.organizationId ?? undefined;
+        targetCompanyId = user.companyId ?? undefined;
+    }
+
+    const newUser = await prisma.user.create({
+        data: {
+            email,
+            roleId: roleRecord.id,
+            organizationId: targetOrgId,
+            companyId: targetCompanyId,
+        } as any,
+    });
+
+    return NextResponse.json(newUser, { status: 201 });
+}
