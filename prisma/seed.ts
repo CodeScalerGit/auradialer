@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client"
 const prisma = new PrismaClient();
 
 async function main() {
-    const roles = ["ADMIN", "USER"]
+    const roles = ["PLATFORM_ADMIN", "ORG_MANAGER", "COMPANY_MANAGER", "EMPLOYEE"]
     for (const name of roles) {
         await prisma.role.upsert({
             where: { name },
