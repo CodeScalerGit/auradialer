@@ -100,7 +100,10 @@ export async function GET() {
         return NextResponse.json({ error: "not allowed" }, { status: 403 });
     }
 
-    const where: Record<string, unknown> = { role: { name: managedRoleName } };
+    const where: Record<string, unknown> = {
+        role: { name: managedRoleName },
+        deletedAt: null,
+    };
 
     if (user.role.name === "ORG_MANAGER") {
         where.organizationId = user.organizationId;

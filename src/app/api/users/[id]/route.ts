@@ -31,8 +31,8 @@ export async function GET(
 
     if (error) return error;
 
-    const target = await prisma.user.findUnique({
-        where: { id },
+    const target = await prisma.user.findFirst({
+        where: { id, deletedAt: null },
         select: {
             id: true,
             email: true,
@@ -67,8 +67,8 @@ export async function PATCH(
 
     if (error) return error;
 
-    const target = await prisma.user.findUnique({
-        where: { id },
+    const target = await prisma.user.findFirst({
+        where: { id, deletedAt: null },
         include: { role: true },
     });
 
@@ -115,8 +115,8 @@ export async function DELETE(
 
     if (error) return error;
 
-    const target = await prisma.user.findUnique({
-        where: { id },
+    const target = await prisma.user.findFirst({
+        where: { id, deletedAt: null },
         include: { role: true },
     });
 
@@ -128,7 +128,10 @@ export async function DELETE(
         return NextResponse.json({ error: "not allowed" }, { status: 403 });
     }
 
-    await prisma.user.delete({ where: { id } });
+    await prisma.user.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+    });
 
     return NextResponse.json(
         { message: "User deleted successfully" },
