@@ -75,6 +75,8 @@ model User {
     createdOrganizations Organization[]           @relation("OrganizationsCreated")
     createdCompanies     Company[]                @relation("CompaniesCreated")
 
+    deletedAt            DateTime?
+
     @@index([email, organizationId, companyId])
     @@index([roleId])
 }
@@ -170,6 +172,8 @@ model Contact {
     calls          Call[]                   @relation("TargetContact")
     contactGroups  ContactGroupMembership[]
 
+    deletedAt            DateTime?
+
     @@index([organizationId, companyId, phoneNumber])
 }
 
@@ -186,6 +190,8 @@ model ContactGroup {
     company        Company                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
     members        ContactGroupMembership[]
     bulkCalls      Call[]                   @relation("BulkCallGroup")
+
+    deletedAt            DateTime?
 
     @@index([organizationId, companyId, name])
 }
