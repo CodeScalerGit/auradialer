@@ -1,30 +1,81 @@
-// every kinda .. user will be authenticated ... in this !!!! got that !!! 
+// every kinda .. user will be authenticated ... in this !!!! got that !!!
 // data toh users ka hoga in my db ... even of kthe company org and employee (manually registeered by the org manager)
-// they just have to own their username or email and password .. to enter their dasboard .. 
-// authorization part will be handled in the backend !! like there is role model ==> 
-// on the basis of which i can allow my different users to access their functionalities only  they can see !!! thats its 
-// nothing big !!! 
+// they just have to own their username or email and password .. to enter their dasboard ..
+// authorization part will be handled in the backend !! like there is role model ==>
+// on the basis of which i can allow my different users to access their functionalities only  they can see !!! thats its
+// nothing big !!!
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Mail } from "lucide-react";
+import axios from "axios";
+import { toast } from "sonner";
+
 import Input from "@/components/Input";
-import PasswordInput from "@/components/PasswordInput";
+import OTPInput from "@/components/OTPInput";
 
 export default function LoginPage() {
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const router = useRouter();
 
-    // TODO: Backend login API
-    console.log("Login Submitted");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const sendOTP = async () => {
+    if (!email.trim()) {
+      toast.error("Please enter your registered email.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const { data } = await axios.post("/api/auth/login", {
+        email,
+      });
+
+      setOtpSent(true);
+
+      toast.success(data.message);
+
+      toast("Check your inbox", {
+        description: "We've sent a 6-digit OTP to your registered email.",
+      });
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "Failed to send OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyOTP = async () => {
+    if (otp.length !== 6) {
+      toast.error("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const { data } = await axios.post("/api/auth/verify-otp", {
+        email,
+        otp,
+      });
+
+      toast.success(data.message);
+
+      router.push("/");
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "Invalid OTP.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-7"
-    >
-
+    <div className="space-y-7">
       <div className="space-y-2 text-center">
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-100">
           Welcome Back
@@ -37,94 +88,74 @@ export default function LoginPage() {
 
       <div className="space-y-5">
         <Input
-          label="Email or Username"
+          label="Email"
           icon={Mail}
-          type="text"
-          placeholder="Enter your email or username"
+          type="email"
+          placeholder="Enter your registered email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          disabled={otpSent}
           required
         />
 
-        <PasswordInput
-          label="Password"
-          placeholder="Enter your password"
-          required
-        />
+        {otpSent && (
+          <OTPInput value={otp} onChange={setOtp} onEnter={verifyOTP} />
+        )}
       </div>
 
-      <div className="flex items-center justify-between text-sm">
-        <label className="flex cursor-pointer items-center gap-2 text-zinc-400">
-          <input
-            type="checkbox"
-            className="
-              h-4
-              w-4
-              rounded
-              border
-              border-white/20
-              bg-transparent
-              accent-white
-            "
+      {!otpSent ? (
+        <button
+          type="button"
+          onClick={sendOTP}
+          disabled={loading || !email.trim()}
+          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 py-3.5 font-medium text-black transition-all duration-300 hover:bg-white hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? "Sending OTP..." : "Send OTP"}
+
+          <ArrowRight
+            size={18}
+            className="transition-transform duration-300 group-hover:translate-x-1"
           />
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={verifyOTP}
+            disabled={loading || otp.length !== 6}
+            className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 py-3.5 font-medium text-black transition-all duration-300 hover:bg-white hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? "Verifying..." : "Verify & Sign In"}
 
-          Remember me
-        </label>
+            <ArrowRight
+              size={18}
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            />
+          </button>
 
-        <Link
-          href="#"
-          className="text-zinc-400 transition-colors duration-300 hover:text-white"
-        >
-          Forgot Password?
-        </Link>
-      </div>
+          <div className="flex items-center justify-between text-sm">
+            <button
+              type="button"
+              onClick={sendOTP}
+              disabled={loading}
+              className="text-zinc-400 transition-colors duration-300 hover:text-white disabled:opacity-50"
+            >
+              Resend OTP
+            </button>
 
-      <button
-        type="submit"
-        className="
-          group
-          flex
-          w-full
-          items-center
-          justify-center
-          gap-2
-          rounded-2xl
-          bg-zinc-100
-          py-3.5
-          font-medium
-          text-black
-          transition-all
-          duration-300
-          hover:bg-white
-          hover:shadow-xl
-          active:scale-[0.98]
-        "
-      >
-        Sign In
-
-        <ArrowRight
-          size={18}
-          className="transition-transform duration-300 group-hover:translate-x-1"
-        />
-      </button>
-
-      <div className="flex items-center gap-4">
-        <div className="h-px flex-1 bg-white/10" />
-
-        <span className="text-xs uppercase tracking-[0.25em] text-zinc-600">
-          OR
-        </span>
-
-        <div className="h-px flex-1 bg-white/10" />
-      </div>
-
-      <p className="text-center text-sm text-zinc-400">
-        Don't have an account?{" "}
-        <Link
-          href="/register"
-          className="font-medium text-zinc-200 transition-colors duration-300 hover:text-white"
-        >
-          Create Account
-        </Link>
-      </p>
-    </form>
+            <button
+              type="button"
+              onClick={() => {
+                setOtpSent(false);
+                setOtp("");
+              }}
+              className="text-zinc-400 transition-colors duration-300 hover:text-white"
+            >
+              Change Email
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
