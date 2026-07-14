@@ -107,6 +107,8 @@ model Agent {
     assignedPhoneNumbers PhoneNumber[]
     Conversation         Conversation[]
 
+    deletedAt            DateTime?
+
     @@index([organizationId, companyId, statusId])
     @@index([typeId])
 }
@@ -242,6 +244,8 @@ model Call {
     createdAt           DateTime      @default(now())
     updatedAt           DateTime      @updatedAt
     generatedLead       Lead?
+
+    deletedAt           DateTime?
 
     @@index([organizationId, companyId, agentId, statusId, callTypeId])
 }
