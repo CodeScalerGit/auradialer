@@ -32,7 +32,7 @@ export default function LoginPage() {
     try {
       setLoading(true);
 
-      const { data } = await axios.post("/api/auth/login", {
+      const { data } = await axios.post("http://localhost:3000/api/auth/login", {
         email,
       });
 
@@ -44,6 +44,7 @@ export default function LoginPage() {
         description: "We've sent a 6-digit OTP to your registered email.",
       });
     } catch (error: any) {
+      console.log("Axios Error:", error);
       toast.error(error.response?.data?.error || "Failed to send OTP.");
     } finally {
       setLoading(false);
@@ -59,7 +60,7 @@ export default function LoginPage() {
     try {
       setLoading(true);
 
-      const { data } = await axios.post("/api/auth/verify-otp", {
+      const { data } = await axios.post("http://localhost:3000/api/auth/verify-otp", {
         email,
         otp,
       });
