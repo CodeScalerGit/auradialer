@@ -35,8 +35,8 @@ export async function getSession(): Promise<Session | null> {
     }
 }
 
-export function findUserByEmail(email: string) {
-    return prisma.user.findUnique({ where: { email } })
+export async function findUserByEmail(email: string) {
+    return await prisma.user.findUnique({ where: { email } }) // unique email ke base pe find .. kar rahe hain !!!! 
 }
 
 export function createUser(email: string, roleId: string) {
@@ -72,6 +72,7 @@ export async function verifyOTP(email: string, otp: string): Promise<boolean> {
         }
     }
     else {
-        return false;
+        return false; // okkk otp expired !!!
+        // api toh fine hai !!!  
     }
 }

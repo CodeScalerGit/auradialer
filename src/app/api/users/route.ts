@@ -21,6 +21,22 @@ export async function POST(req: NextRequest) {
 
     const { email, role, organizationId, companyId } = await req.json();
 
+    // update this ... dont pass the org id .. 
+    // get it from the userID !!! 
+
+    // and would be better .. if we design the register platform admin sepreately !! 
+    // yahan se toh nhi hoga !!! 
+
+    // + there is role == org company manager !!! 
+    // ==> then set company if null !! by default 
+    // baad me assing kar denge !!! 
+
+    // vaise user toh assing company id se hi homga .. uska koi issue nhi hai !!! 
+
+    // when when i register ... org  manager i dont need .. 
+    // company id too !!! 
+    
+
     if (!email) {
         return NextResponse.json(
             { error: "email is required" },
