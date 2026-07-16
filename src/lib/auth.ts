@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import jwt from "jsonwebtoken"
+import { signToken } from "./jwt";
 import { cookies } from "next/headers"
 
 export interface Session {
@@ -8,7 +9,7 @@ export interface Session {
 }
 
 export async function createSession(userId: string, email: string): Promise<void> {
-    const token = jwt.sign({ userId, email }, process.env.JWT_SECRET!, { expiresIn: "7d" });
+    const token = signToken({ userId, email });
 
     (await cookies()).set("auth-token", token, {
         httpOnly: true,

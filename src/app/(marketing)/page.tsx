@@ -43,7 +43,7 @@ export default function MarketingPage() {
           <a className="nav-link" href="#">Pricing</a>
         </div>
         <div className="nav-right">
-          <a className="nav-signin" href="#">Sign in</a>
+          <a className="nav-signin" href="/login">Sign in</a>
           <button className="nav-cta">Start free trial</button>
         </div>
       </nav>
