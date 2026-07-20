@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const { email, role, organizationId, companyId } = await req.json();
+    const { name , email, role, organizationId, companyId } = await req.json();
 
     // update this ... dont pass the org id .. 
     // get it from the userID !!! 

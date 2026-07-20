@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { getNavForRole } from "@/lib/nav-config";
-import { Sidebar } from "./-components/sidebar";
+import { Sidebar } from "@/components/sidebar";
 
 export default async function DashboardLayout({
   children,
@@ -25,8 +25,9 @@ export default async function DashboardLayout({
       <div className="relative mx-auto min-h-screen w-full max-w-[1600px]">
         <Sidebar
           items={navItems}
-          userName={user.name}
-          orgName={user.organization.name}
+          userName={user.name} //sahi hai 
+          userEmail={null}
+          orgName={user.role === "platform-admin" ? null : (user.organization?.name ?? null)}
         />
         <main className="min-w-0 px-4 py-4 sm:px-6 md:ml-[290px] md:w-[calc(100vw-290px)] md:px-8 lg:py-6">
           <div className="mx-auto max-w-7xl">{children}</div>

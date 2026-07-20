@@ -11,51 +11,20 @@ import {
 } from "lucide-react";
 import type { CurrentUser } from "@/lib/get-current-user";
 
-const metrics = [
-  { label: "Companies", value: 7, hint: "+2 this week", icon: Building2 },
-  { label: "Team members", value: 42, hint: "+6 this week", icon: Users2 },
-  { label: "Active agents", value: 15, hint: "3 offline", icon: CircleCheckBig },
-  { label: "Calls this month", value: 1284, hint: "+18% vs last month", icon: PhoneCall },
-  { label: "Leads generated", value: 96, hint: "24 hot leads", icon: TrendingUp },
-];
+interface RecentCompany {
+  id: string;
+  name: string;
+  manager: string | null;
+  employees: number;
+  createdAgo: string;
+  hasManager: boolean;
+}
 
-const unassignedCompanies = [
-  { id: "1", name: "Beacon Support", createdAgo: "2 days ago" },
-  { id: "2", name: "Vertex Media", createdAgo: "5 days ago" },
-];
-
-const recentCompanies = [
-  {
-    id: "a",
-    name: "Northwind Sales",
-    manager: "Priya S.",
-    employees: 12,
-    createdAgo: "Today",
-    hasManager: true,
-  },
-  {
-    id: "b",
-    name: "Acme Retail",
-    manager: "Rohit K.",
-    employees: 8,
-    createdAgo: "Yesterday",
-    hasManager: true,
-  },
-  {
-    id: "c",
-    name: "Beacon Support",
-    manager: null,
-    employees: 5,
-    createdAgo: "2 days ago",
-    hasManager: false,
-  },
-];
-
-const outcomeRows = [
-  { label: "Sale completed", value: "38%", tone: "emerald" as const },
-  { label: "Follow-up needed", value: "44%", tone: "amber" as const },
-  { label: "No answer", value: "18%", tone: "rose" as const },
-];
+interface UnassignedCompany {
+  id: string;
+  name: string;
+  createdAgo: string;
+}
 
 function initials(name: string) {
   return name
@@ -66,7 +35,35 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export function OrgManagerHome({ user }: { user: CurrentUser }) {
+export function OrgManagerHome({
+  user,
+  companiesCount,
+  totalEmployees,
+  totalCalls,
+  recentCompanies,
+  unassignedCompanies,
+}: {
+  user: CurrentUser;
+  companiesCount: number;
+  totalEmployees: number;
+  totalCalls: number;
+  recentCompanies: RecentCompany[];
+  unassignedCompanies: UnassignedCompany[];
+}) {
+  const metrics = [
+    { label: "Companies", value: companiesCount, hint: "", icon: Building2 },
+    { label: "Team members", value: totalEmployees, hint: "", icon: Users2 },
+    { label: "Active agents", value: 0, hint: "Coming soon", icon: CircleCheckBig },
+    { label: "Calls this month", value: totalCalls, hint: "", icon: PhoneCall },
+    { label: "Leads generated", value: 0, hint: "Coming soon", icon: TrendingUp },
+  ];
+
+  const outcomeRows = [
+    { label: "Sale completed", value: "—", tone: "emerald" as const },
+    { label: "Follow-up needed", value: "—", tone: "amber" as const },
+    { label: "No answer", value: "—", tone: "rose" as const },
+  ];
+
   return (
     <div className="space-y-8 pb-10">
       <section className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,19,27,0.96),rgba(12,12,18,0.9))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-8">
@@ -113,9 +110,7 @@ export function OrgManagerHome({ user }: { user: CurrentUser }) {
                 <p className="text-[11px] uppercase tracking-[0.22em] text-white/35">
                   Managers assigned
                 </p>
-                <p className="mt-1 text-2xl font-semibold text-white">
-                  {6}
-                </p>
+                <p className="mt-1 text-2xl font-semibold text-white">0</p>
               </div>
               <CircleCheckBig className="h-5 w-5 text-emerald-400" />
             </div>
@@ -124,7 +119,7 @@ export function OrgManagerHome({ user }: { user: CurrentUser }) {
                 <p className="text-[11px] uppercase tracking-[0.22em] text-white/35">
                   Employees
                 </p>
-                <p className="mt-1 text-2xl font-semibold text-white">42</p>
+                <p className="mt-1 text-2xl font-semibold text-white">{totalEmployees}</p>
               </div>
               <Users2 className="h-5 w-5 text-sky-400" />
             </div>
@@ -170,10 +165,10 @@ export function OrgManagerHome({ user }: { user: CurrentUser }) {
             <div className="mt-5 rounded-2xl border border-white/8 bg-white/5 p-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm text-white/55">Avg quality</p>
-                <p className="text-lg font-semibold text-sky-300">4.1 / 5</p>
+                <p className="text-lg font-semibold text-sky-300">—</p>
               </div>
               <p className="mt-2 text-xs leading-5 text-white/40">
-                Strong follow-up quality with improving conversion on the active queues.
+                Data coming soon once calls start flowing in.
               </p>
             </div>
           </Panel>
@@ -242,44 +237,48 @@ export function OrgManagerHome({ user }: { user: CurrentUser }) {
             <span>Calls (mo)</span>
           </div>
 
-          {recentCompanies.map((company, index) => (
-            <div
-              key={company.id}
-              className={`grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-[1.6fr_1fr_0.8fr_0.7fr] sm:items-center ${
-                index > 0 ? "border-t border-white/8" : ""
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-semibold ${
-                    company.hasManager
-                      ? "bg-[linear-gradient(135deg,rgba(91,140,255,0.22),rgba(139,92,246,0.22))] text-white"
-                      : "bg-white/6 text-white/55"
-                  }`}
-                >
-                  {initials(company.name)}
+          {recentCompanies.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-white/40">No companies yet.</p>
+          ) : (
+            recentCompanies.map((company, index) => (
+              <div
+                key={company.id}
+                className={`grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-[1.6fr_1fr_0.8fr_0.7fr] sm:items-center ${
+                  index > 0 ? "border-t border-white/8" : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-semibold ${
+                      company.hasManager
+                        ? "bg-[linear-gradient(135deg,rgba(91,140,255,0.22),rgba(139,92,246,0.22))] text-white"
+                        : "bg-white/6 text-white/55"
+                    }`}
+                  >
+                    {initials(company.name)}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      {company.name}
+                    </p>
+                    <p className="text-xs text-white/40">
+                      Created {company.createdAgo}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    {company.name}
-                  </p>
-                  <p className="text-xs text-white/40">
-                    Created {company.createdAgo}
-                  </p>
+                <p className="text-sm text-white/70">
+                  {company.hasManager ? company.manager : "No manager"}
+                </p>
+                <p className="text-sm text-white/70">{company.employees}</p>
+                <div className="flex items-center gap-2 text-sm">
+                  <PhoneCall className="h-4 w-4 text-violet-300" />
+                  <span className="text-white/80">
+                    {company.hasManager ? "Active" : "Pending"}
+                  </span>
                 </div>
               </div>
-              <p className="text-sm text-white/70">
-                {company.hasManager ? company.manager : "No manager"}
-              </p>
-              <p className="text-sm text-white/70">{company.employees}</p>
-              <div className="flex items-center gap-2 text-sm">
-                <PhoneCall className="h-4 w-4 text-violet-300" />
-                <span className="text-white/80">
-                  {company.hasManager ? "Active" : "Pending"}
-                </span>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
     </div>
@@ -306,9 +305,11 @@ function MetricCard({
       <p className="mt-2 text-3xl font-semibold tracking-tight text-white">
         {value.toLocaleString()}
       </p>
-      <p className="mt-3 text-xs uppercase tracking-[0.2em] text-white/35">
-        {hint}
-      </p>
+      {hint && (
+        <p className="mt-3 text-xs uppercase tracking-[0.2em] text-white/35">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

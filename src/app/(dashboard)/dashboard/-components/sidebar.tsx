@@ -28,7 +28,7 @@ const ICONS: Record<IconKey, LucideIcon> = {
 interface SidebarProps {
   items: NavItem[];
   userName: string;
-  orgName: string;
+   orgName: string | null;
 }
 
 export function Sidebar({ items, userName, orgName }: SidebarProps) {
@@ -142,3 +142,5 @@ export function Sidebar({ items, userName, orgName }: SidebarProps) {
     </>
   );
 }
+
+// issi se kaam ho ho jayega kyaa ??? 

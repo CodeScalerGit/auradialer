@@ -1,4 +1,4 @@
-
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -6,6 +6,8 @@ import {
   Clock3,
   UserCog,
 } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/get-current-user";
 import { RouteShell } from "@/features/dashboard/route-shell";
 import {
   CompanyOption,
@@ -13,60 +15,89 @@ import {
   ManagerCardData,
 } from "./_components/manager-assignment-board";
 
-const managerStats = [
-  { label: "Registered managers", value: "12", icon: UserCog },
-  { label: "Active assignments", value: "9", icon: BriefcaseBusiness },
-  { label: "Idle managers", value: "3", icon: Clock3 },
-];
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
-const managerRows: ManagerCardData[] = [
-  {
-    id: "m-1",
-    name: "Priya Sharma",
-    email: "priya@avirexon.com",
-    company: "Northwind Sales",
-    teamSize: 12,
-    joined: "2 weeks ago",
-    initials: "PS",
-  },
-  {
-    id: "m-2",
-    name: "Rohit Kumar",
-    email: "rohit@avirexon.com",
-    company: "Acme Retail",
-    teamSize: 8,
-    joined: "1 month ago",
-    initials: "RK",
-  },
-  {
-    id: "m-3",
-    name: "Ananya Iyer",
-    email: "ananya@avirexon.com",
-    company: "Unassigned",
-    teamSize: 0,
-    joined: "5 days ago",
-    initials: "AI",
-  },
-  {
-    id: "m-4",
-    name: "Vikram Mehta",
-    email: "vikram@avirexon.com",
-    company: "Beacon Support",
-    teamSize: 5,
-    joined: "Today",
-    initials: "VM",
-  },
-];
+function timeAgo(date: Date) {
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "Just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  return `${days} days ago`;
+}
 
-const companyOptions: CompanyOption[] = [
-  { id: "c-1", name: "Northwind Sales" },
-  { id: "c-2", name: "Acme Retail" },
-  { id: "c-3", name: "Beacon Support" },
-  { id: "c-4", name: "Summit Logistics" },
-  { id: "c-5", name: "Clearline Services" },
-];
+export default async function ManagersPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "org-manager") redirect("/dashboard");
 
-export default function ManagersPage() {
+  const managers = await prisma.user.findMany({
+    where: {
+      role: { name: "COMPANY_MANAGER" },
+      organizationId: user.organization.id,
+    },
+    include: {
+      managedCompanyAssignments: {
+        include: {
+          company: {
+            select: { id: true, name: true, users: true },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const companies = await prisma.company.findMany({
+    where: { organizationId: user.organization.id },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+
+  const managerRows: ManagerCardData[] = managers.map((manager) => {
+    const assignedCompanies = manager.managedCompanyAssignments.map(
+      (a) => a.company.name
+    );
+    const teamSize = manager.managedCompanyAssignments.reduce(
+      (sum, a) => sum + a.company.users.length,
+      0
+    );
+
+    return {
+      id: manager.id,
+      name: manager.name || manager.email,
+      email: manager.email,
+      company: assignedCompanies.length > 0 ? assignedCompanies.join(", ") : "Unassigned",
+      teamSize,
+      joined: timeAgo(manager.createdAt),
+      initials: initials(manager.name || manager.email),
+    };
+  });
+
+  const companyOptions: CompanyOption[] = companies.map((c) => ({
+    id: c.id,
+    name: c.name,
+  }));
+
+  const activeAssignments = managerRows.filter((m) => m.company !== "Unassigned").length;
+  const idleManagers = managerRows.length - activeAssignments;
+
+  const managerStats = [
+    { label: "Registered managers", value: String(managerRows.length), icon: UserCog },
+    { label: "Active assignments", value: String(activeAssignments), icon: BriefcaseBusiness },
+    { label: "Idle managers", value: String(idleManagers), icon: Clock3 },
+  ];
+
   return (
     <RouteShell
       eyebrow="Managers"

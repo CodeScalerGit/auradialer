@@ -20,10 +20,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
 
-      await createSession(user.id, email);
+      await createSession(user.id, email);  // jwt setted to the cookies!! done !! 
 
       return NextResponse.json(
-        { message: "Login successful" },
+        { message: "Login successful" }, 
         { status: 200 },
       );
     } else {

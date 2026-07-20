@@ -70,11 +70,12 @@ export default function LoginPage() {
       const { data: user } = await axios.get("http://localhost:3000/api/auth/me");
       
       switch (user.role) {
-        case "platform-admin":
-          router.replace("/dashboard");
+        case "PLATFORM_ADMIN":
+          router.replace("/admin"); // ohh i directly do that here !!!! 
+          // DASHBOARD PE FHENK DIYA ISNE!!! 
           break;
 
-        case "org-manager":
+        case "ORG_MANAGER":
           router.replace("/dashboard");
           break;
 
