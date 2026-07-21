@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { OrgManagerHome } from "@/features/dashboard/orgManagerHome";
+import { CompanyManagerHome } from "@/features/dashboard/companyManagerHome";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -21,7 +22,6 @@ async function renderDashboardForRole(
       return <Placeholder label="Platform Admin dashboard" />;
 
     case "org-manager": {
-      // Real companies fetch karo — sirf isی org ki
       const companies = await prisma.company.findMany({
         where: { organizationId: user.organization.id },
         include: { users: true, calls: true },
@@ -31,10 +31,10 @@ async function renderDashboardForRole(
       const recentCompanies = companies.slice(0, 5).map((c) => ({
         id: c.id,
         name: c.name,
-        manager: null,          // ⚠️ managerId field schema mein abhi nahi hai
+        manager: null,
         employees: c.users.length,
         createdAgo: timeAgo(c.createdAt),
-        hasManager: false,       // ⚠️ same reason
+        hasManager: false,
       }));
 
       const unassignedCompanies = companies.map((c) => ({
@@ -58,8 +58,35 @@ async function renderDashboardForRole(
       );
     }
 
-    case "company-manager":
-      return <Placeholder label="Company Manager dashboard" />;
+    case "company-manager": {
+      if (!user.company) {
+        return <Placeholder label="No company assigned yet." />;
+      }
+
+      const employees = await prisma.user.findMany({
+        where: {
+          role: { name: "EMPLOYEE" },
+          companyId: user.company.id,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      const recentEmployees = employees.slice(0, 8).map((e) => ({
+        id: e.id,
+        name: e.name,
+        email: e.email,
+        joinedAgo: timeAgo(e.createdAt),
+      }));
+
+      return (
+        <CompanyManagerHome
+          user={user}
+          companyName={user.company.name}
+          employeesCount={employees.length}
+          recentEmployees={recentEmployees}
+        />
+      );
+    }
 
     case "employee":
       return <Placeholder label="Employee dashboard" />;

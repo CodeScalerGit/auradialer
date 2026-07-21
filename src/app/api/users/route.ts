@@ -84,10 +84,11 @@ export async function POST(req: NextRequest) {
     const newUser = await prisma.user.create({
         data: {
             email,
+            name,
             roleId: roleRecord.id,
             organizationId: targetOrgId,
             companyId: targetCompanyId,
-        } as any,
+        } as any, // name is dropped !!
     });
 
     return NextResponse.json(newUser, { status: 201 });

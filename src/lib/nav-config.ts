@@ -52,7 +52,7 @@
     },
     {
       label: "Employees",
-      href: "/dashboard/employees",
+      href: "/dashboard/employee",
       icon: "employees",
       roles: ["company-manager"],
     },
@@ -62,6 +62,12 @@
       icon: "settings",
       roles: [ "org-manager", "company-manager", "employee"],
     },
+     {
+    label: "Settings",
+    href: "/admin/settings",
+    icon: "settings",
+    roles: ["platform-admin"],
+  }
   ];
 
   export function getNavForRole(role: Role): NavItem[] {

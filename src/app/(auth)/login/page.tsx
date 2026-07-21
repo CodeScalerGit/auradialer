@@ -79,11 +79,11 @@ export default function LoginPage() {
           router.replace("/dashboard");
           break;
 
-        case "company-manager":
+        case "COMPANY_MANAGER":
           router.replace("/dashboard");
           break;
 
-        case "employee":
+        case "EMPLOYEE":
           router.replace("/dashboard");
           break;
 
