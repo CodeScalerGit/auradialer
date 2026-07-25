@@ -51,6 +51,19 @@ async function main() {
 
     await upsertAll(prisma.dataLibraryType, ["Script", "FAQ", "Knowledge Base", "Objection Handler", "Product Info", "Compliance"]);
 
+    // Bootstrap platform admin — safe to re-run, skipped if already exists
+    const adminRole = await prisma.role.findUnique({ where: { name: "PLATFORM_ADMIN" } });
+    if (adminRole) {
+        const adminEmail = process.env.ADMIN_EMAIL ?? "admin@auradialer.com";
+        await prisma.user.upsert({
+            where: { email: adminEmail },
+            update: {},
+            create: { email: adminEmail, roleId: adminRole.id },
+        });
+        console.log(`Platform admin ready — email: ${adminEmail}`);
+        console.log(`To log in, hit POST /api/auth/login with { "email": "${adminEmail}" } to receive an OTP.`);
+    }
+
     console.log("Seeded successfully");
 }
 
