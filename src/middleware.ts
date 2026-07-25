@@ -14,7 +14,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/dashboard")) {
     if (!token) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -27,6 +27,5 @@ export const config = {
   matcher: [
     "/login",
     "/dashboard/:path*",
-    "/admin/:path*",
   ],
 };
