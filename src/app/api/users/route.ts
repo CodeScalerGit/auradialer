@@ -19,23 +19,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const { name , email, role, organizationId, companyId } = await req.json();
-
-    // update this ... dont pass the org id .. 
-    // get it from the userID !!! 
-
-    // and would be better .. if we design the register platform admin sepreately !! 
-    // yahan se toh nhi hoga !!! 
-
-    // + there is role == org company manager !!! 
-    // ==> then set company if null !! by default 
-    // baad me assing kar denge !!! 
-
-    // vaise user toh assing company id se hi homga .. uska koi issue nhi hai !!! 
-
-    // when when i register ... org  manager i dont need .. 
-    // company id too !!! 
-    
+    const { name, email, role, organizationId, companyId } = await req.json();
 
     if (!email) {
         return NextResponse.json(
@@ -88,13 +72,12 @@ export async function POST(req: NextRequest) {
             roleId: roleRecord.id,
             organizationId: targetOrgId,
             companyId: targetCompanyId,
-        } as any, // name is dropped !!
+        },
     });
 
     return NextResponse.json(newUser, { status: 201 });
 }
 
-// added: GET /api/users - list direct reports, scoped by org/compnay
 export async function GET() {
     const session = await getSession();
 

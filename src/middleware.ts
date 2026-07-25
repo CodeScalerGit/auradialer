@@ -5,19 +5,16 @@ export function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Public routes
   const publicRoutes = ["/login"];
 
   if (publicRoutes.includes(pathname)) {
     if (token) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-
     return NextResponse.next();
   }
 
-  // Protect dashboard routes
-  if (pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
     if (!token) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -30,5 +27,6 @@ export const config = {
   matcher: [
     "/login",
     "/dashboard/:path*",
+    "/admin/:path*",
   ],
 };
