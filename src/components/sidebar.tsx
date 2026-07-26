@@ -1,4 +1,4 @@
-"use client";
+ "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import {
   Briefcase,
   UserCog,
   Users,
+  TrendingUp,
   Settings,
   Menu,
   X,
@@ -22,6 +23,7 @@ const ICONS: Record<IconKey, LucideIcon> = {
   companies: Briefcase,
   managers: UserCog,
   employees: Users,
+  leads: TrendingUp,
   settings: Settings,
 };
 

@@ -42,6 +42,7 @@ export function OrgManagerHome({
   totalCalls,
   recentCompanies,
   unassignedCompanies,
+   managersAssigned,
 }: {
   user: CurrentUser;
   companiesCount: number;
@@ -49,6 +50,7 @@ export function OrgManagerHome({
   totalCalls: number;
   recentCompanies: RecentCompany[];
   unassignedCompanies: UnassignedCompany[];
+  managersAssigned: number;
 }) {
   const metrics = [
     { label: "Companies", value: companiesCount, hint: "", icon: Building2 },
@@ -110,7 +112,7 @@ export function OrgManagerHome({
                 <p className="text-[11px] uppercase tracking-[0.22em] text-white/35">
                   Managers assigned
                 </p>
-                <p className="mt-1 text-2xl font-semibold text-white">0</p>
+                <p className="mt-1 text-2xl font-semibold text-white">{managersAssigned}</p>
               </div>
               <CircleCheckBig className="h-5 w-5 text-emerald-400" />
             </div>

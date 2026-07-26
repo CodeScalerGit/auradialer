@@ -1,71 +1,86 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  Clock3,
-  UserCog,
-} from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Clock3, UserCog } from "lucide-react";
 import { RouteShell } from "@/features/dashboard/route-shell";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/get-current-user";
+import { redirect } from "next/navigation";
 import {
   CompanyOption,
   ManagerAssignmentBoard,
   ManagerCardData,
 } from "./_components/manager-assignment-board";
 
-const managerStats = [
-  { label: "Registered managers", value: "12", icon: UserCog },
-  { label: "Active assignments", value: "9", icon: BriefcaseBusiness },
-  { label: "Idle managers", value: "3", icon: Clock3 },
-];
+function initialsFrom(name: string | null, email: string) {
+  if (name?.trim()) {
+    const parts = name.trim().split(/\s+/);
+    return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+  }
+  return email.slice(0, 2).toUpperCase();
+}
 
-const managerRows: ManagerCardData[] = [
-  {
-    id: "m-1",
-    name: "Priya Sharma",
-    email: "priya@avirexon.com",
-    company: "Northwind Sales",
-    teamSize: 12,
-    joined: "2 weeks ago",
-    initials: "PS",
-  },
-  {
-    id: "m-2",
-    name: "Rohit Kumar",
-    email: "rohit@avirexon.com",
-    company: "Acme Retail",
-    teamSize: 8,
-    joined: "1 month ago",
-    initials: "RK",
-  },
-  {
-    id: "m-3",
-    name: "Ananya Iyer",
-    email: "ananya@avirexon.com",
-    company: "Unassigned",
+export default async function ManagersPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "org-manager") redirect("/dashboard");
+
+  const managerRole = await prisma.role.findUnique({
+    where: { name: "COMPANY_MANAGER" },
+  });
+
+  const managers = managerRole
+    ? await prisma.user.findMany({
+        where: {
+          roleId: managerRole.id,
+          organizationId: user.organization.id,
+          OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }],
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          createdAt: true,
+          managedCompanies: {
+            select: {
+              company: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      })
+    : [];
+
+  const managerRows: ManagerCardData[] = managers.map((m) => ({
+    id: m.id,
+    name: m.name ?? "Unnamed",
+    email: m.email,
+    companies: m.managedCompanies.map((a) => ({
+      id: a.company.id,
+      name: a.company.name,
+    })),
     teamSize: 0,
-    joined: "5 days ago",
-    initials: "AI",
-  },
-  {
-    id: "m-4",
-    name: "Vikram Mehta",
-    email: "vikram@avirexon.com",
-    company: "Beacon Support",
-    teamSize: 5,
-    joined: "Today",
-    initials: "VM",
-  },
-];
+    joined: m.createdAt.toLocaleDateString(),
+    initials: initialsFrom(m.name, m.email),
+  }));
 
-const companyOptions: CompanyOption[] = [
-  { id: "c-1", name: "Northwind Sales" },
-  { id: "c-2", name: "Acme Retail" },
-  { id: "c-3", name: "Beacon Support" },
-  { id: "c-4", name: "Summit Logistics" },
-  { id: "c-5", name: "Clearline Services" },
-];
+  const companies = await prisma.company.findMany({
+    where: { organizationId: user.organization.id },
+    select: { id: true, name: true },
+  });
 
-export default function ManagersPage() {
+  const companyOptions: CompanyOption[] = companies.map((c) => ({
+    id: c.id,
+    name: c.name,
+  }));
+
+  const totalAssignments = managerRows.reduce((sum, m) => sum + m.companies.length, 0);
+  const idleManagers = managerRows.filter((m) => m.companies.length === 0).length;
+
+  const managerStats = [
+    { label: "Registered managers", value: String(managerRows.length), icon: UserCog },
+    { label: "Active assignments", value: String(totalAssignments), icon: BriefcaseBusiness },
+    { label: "Idle managers", value: String(idleManagers), icon: Clock3 },
+  ];
+
   return (
     <RouteShell
       eyebrow="Managers"
@@ -85,7 +100,6 @@ export default function ManagersPage() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:gap-5">
         {managerStats.map((stat) => {
           const Icon = stat.icon;
-
           return (
             <div
               key={stat.label}

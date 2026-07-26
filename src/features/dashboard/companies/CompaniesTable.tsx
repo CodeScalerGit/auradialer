@@ -16,8 +16,10 @@ interface CompanyRow {
 
 export default function CompaniesTable({
   initialCompanyRows,
+    totalManagers,
 }: {
   initialCompanyRows: CompanyRow[];
+  totalManagers: number;
 }) {
   const router = useRouter();
   const [companyRows, setCompanyRows] = useState(initialCompanyRows);
@@ -25,7 +27,7 @@ export default function CompaniesTable({
 
   const companyStats = [
     { label: "Companies", value: String(companyRows.length), icon: Building2 },
-    { label: "Managers", value: "—", icon: BriefcaseBusiness },
+    { label: "Managers", value: String(totalManagers), icon: BriefcaseBusiness },
     {
       label: "Employees",
       value: String(companyRows.reduce((sum, c) => sum + c.employees, 0)),

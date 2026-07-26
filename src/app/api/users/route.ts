@@ -19,29 +19,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const { name , email, role, organizationId, companyId } = await req.json();
-
-    // update this ... dont pass the org id .. 
-    // get it from the userID !!! 
-
-    // and would be better .. if we design the register platform admin sepreately !! 
-    // yahan se toh nhi hoga !!! 
-
-    // + there is role == org company manager !!! 
-    // ==> then set company if null !! by default 
-    // baad me assing kar denge !!! 
-
-    // vaise user toh assing company id se hi homga .. uska koi issue nhi hai !!! 
-
-    // when when i register ... org  manager i dont need .. 
-    // company id too !!! 
-    
+    const { name, email, role, organizationId, companyId } = await req.json();
 
     if (!email) {
-        return NextResponse.json(
-            { error: "email is required" },
-            { status: 400 }
-        );
+        return NextResponse.json({ error: "email is required" }, { status: 400 });
     }
 
     if (allowedCreations[user.role.name] !== role) {
@@ -62,10 +43,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!roleRecord) {
-        return NextResponse.json(
-            { error: "invalid role" },
-            { status: 400 }
-        );
+        return NextResponse.json({ error: "invalid role" }, { status: 400 });
     }
 
     let targetOrgId: string | undefined;
@@ -78,7 +56,30 @@ export async function POST(req: NextRequest) {
         targetCompanyId = companyId;
     } else if (user.role.name === "COMPANY_MANAGER") {
         targetOrgId = user.organizationId ?? undefined;
-        targetCompanyId = user.companyId ?? undefined;
+
+        // company manager kai companies sambhal sakta hai (junction table).
+        // employee jis company mein daala ja raha hai, wo manager ki hi honi chahiye.
+        if (!companyId) {
+            return NextResponse.json(
+                { error: "companyId is required" },
+                { status: 400 }
+            );
+        }
+
+        const owns = await prisma.companyManagerAssignment.findUnique({
+            where: {
+                companyId_userId: { companyId, userId: user.id },
+            },
+        });
+
+        if (!owns) {
+            return NextResponse.json(
+                { error: "you do not manage this company" },
+                { status: 403 }
+            );
+        }
+
+        targetCompanyId = companyId;
     }
 
     const newUser = await prisma.user.create({
@@ -88,13 +89,13 @@ export async function POST(req: NextRequest) {
             roleId: roleRecord.id,
             organizationId: targetOrgId,
             companyId: targetCompanyId,
-        } as any, // name is dropped !!
+        } as any,
     });
 
     return NextResponse.json(newUser, { status: 201 });
 }
 
-// added: GET /api/users - list direct reports, scoped by org/compnay
+// GET /api/users - list direct reports, scoped by org/company
 export async function GET() {
     const session = await getSession();
 
@@ -119,14 +120,19 @@ export async function GET() {
 
     const where: Record<string, unknown> = {
         role: { name: managedRoleName },
-        deletedAt: null,
+        OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }],
     };
 
     if (user.role.name === "ORG_MANAGER") {
         where.organizationId = user.organizationId;
     } else if (user.role.name === "COMPANY_MANAGER") {
+        // manager ki saari companies junction table se
+        const assignments = await prisma.companyManagerAssignment.findMany({
+            where: { userId: user.id },
+            select: { companyId: true },
+        });
         where.organizationId = user.organizationId;
-        where.companyId = user.companyId;
+        where.companyId = { in: assignments.map((a) => a.companyId) };
     }
 
     const users = await prisma.user.findMany({

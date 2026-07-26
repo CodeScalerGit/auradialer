@@ -40,6 +40,7 @@ model Company {
     createdAt        DateTime          @default(now())
     updatedAt        DateTime          @updatedAt
     users            User[]
+    managerAssignments CompanyManagerAssignment[]
     agents           Agent[]
     projects         Project[]
     dataLibraryItems DataLibraryItem[]
@@ -70,6 +71,7 @@ model User {
     companyId            String?                  @map("_companyId") @db.ObjectId
     createdAgents        Agent[]                  @relation("CreatedAgents")
     managedAgents        AgentManagerAssignment[]
+    managedCompanies     CompanyManagerAssignment[]
     createdCalls         Call[]                   @relation("CreatedCalls")
     createdOrganizations Organization[]           @relation("OrganizationsCreated")
     createdCompanies     Company[]                @relation("CompaniesCreated")
@@ -78,6 +80,20 @@ model User {
 
     @@index([email, organizationId, companyId])
     @@index([roleId])
+}
+
+// CompanyManagerAssignment: Junction table for Company-User (manager) relationship (many-to-many)
+model CompanyManagerAssignment {
+    id         String   @id @default(auto()) @map("_id") @db.ObjectId
+    companyId  String   @map("_companyId") @db.ObjectId
+    userId     String   @map("_userId") @db.ObjectId
+    assignedAt DateTime @default(now())
+    company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@unique([companyId, userId])
+    @@index([userId])
+    @@index([companyId])
 }
 
 // Agent: Represents a conversational AI agent (e.g., Voice Assistant)

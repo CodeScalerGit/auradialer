@@ -13,17 +13,43 @@ export default async function CompaniesPage() {
     include: {
       users: true,
       calls: true,
+      managerAssignments: {
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  const companyRows = companies.map((c) => ({
-    id: c.id,
-    name: c.name,
-    manager: "Unassigned", // managerId field schema mein abhi nahi hai
-    employees: c.users.length,
-    calls: c.calls.length,
-  }));
+  const companyRows = companies.map((c) => {
+    const managerNames = c.managerAssignments.map(
+      (a) => a.user.name ?? a.user.email,
+    );
 
-  return <CompaniesTable initialCompanyRows={companyRows} />;
+    return {
+      id: c.id,
+      name: c.name,
+      manager:
+        managerNames.length === 0
+          ? "Unassigned"
+          : managerNames.length === 1
+            ? managerNames[0]
+            : `${managerNames[0]} +${managerNames.length - 1}`,
+      employees: c.users.length,
+      calls: c.calls.length,
+    };
+  });
+
+  // total unique managers assigned across all companies
+  const uniqueManagerIds = new Set(
+    companies.flatMap((c) => c.managerAssignments.map((a) => a.user.id)),
+  );
+
+  return (
+    <CompaniesTable
+      initialCompanyRows={companyRows}
+      totalManagers={uniqueManagerIds.size}
+    />
+  );
 }

@@ -25,6 +25,11 @@ interface RecentEmployee {
   joinedAgo: string;
 }
 
+interface ManagedCompany {
+  id: string;
+  name: string;
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -36,20 +41,20 @@ function initials(name: string) {
 
 export function CompanyManagerHome({
   user,
-  companyName,
+  companies,
   employeesCount,
   recentEmployees,
 }: {
   user: CurrentUser;
-  companyName: string;
+  companies: ManagedCompany[];
   employeesCount: number;
   recentEmployees: RecentEmployee[];
 }) {
   const metrics = [
+    { label: "Companies", value: companies.length, hint: "", icon: Building2 },
     { label: "Employees", value: employeesCount, hint: "", icon: Users2 },
     { label: "Active agents", value: 0, hint: "Coming soon", icon: CircleCheckBig },
     { label: "Calls this month", value: 0, hint: "Coming soon", icon: PhoneCall },
-    { label: "Leads generated", value: 0, hint: "Coming soon", icon: TrendingUp },
   ];
 
   const outcomeRows = [
@@ -75,7 +80,9 @@ export function CompanyManagerHome({
                 Welcome, {user.name}
               </h1>
               <p className="max-w-2xl text-sm leading-6 text-white/55 sm:text-base">
-                {companyName} keeps track of your team and daily operations from one clean command center.
+                Managing {companies.length}{" "}
+                {companies.length === 1 ? "company" : "companies"} and their teams
+                from one clean command center.
               </p>
             </div>
 
@@ -98,14 +105,23 @@ export function CompanyManagerHome({
           </div>
 
           <div className="grid min-w-[320px] gap-3 rounded-[28px] border border-white/8 bg-black/15 p-4 backdrop-blur-sm sm:grid-cols-2 lg:w-[360px] lg:grid-cols-1">
-            <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/5 px-4 py-3">
-              <div>
+            <div className="rounded-2xl border border-white/8 bg-white/5 px-4 py-3">
+              <div className="flex items-center justify-between">
                 <p className="text-[11px] uppercase tracking-[0.22em] text-white/35">
-                  Company
+                  Your companies
                 </p>
-                <p className="mt-1 text-lg font-semibold text-white">{companyName}</p>
+                <Building2 className="h-5 w-5 text-emerald-400" />
               </div>
-              <Building2 className="h-5 w-5 text-emerald-400" />
+              <div className="mt-3 flex flex-wrap gap-2">
+                {companies.map((c) => (
+                  <span
+                    key={c.id}
+                    className="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white/80"
+                  >
+                    {c.name}
+                  </span>
+                ))}
+              </div>
             </div>
             <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/5 px-4 py-3">
               <div>

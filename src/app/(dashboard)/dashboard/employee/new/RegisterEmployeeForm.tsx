@@ -6,10 +6,22 @@ import axios from "axios";
 import { toast } from "sonner";
 import { RouteShell } from "@/features/dashboard/route-shell";
 
-export default function RegisterEmployeeForm() {
+interface Company {
+  id: string;
+  name: string;
+}
+
+export default function RegisterEmployeeForm({
+  companies,
+}: {
+  companies: Company[];
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [companyId, setCompanyId] = useState(
+    companies.length === 1 ? companies[0].id : "",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,6 +32,10 @@ export default function RegisterEmployeeForm() {
       setError("Name and email are required");
       return;
     }
+    if (!companyId) {
+      setError("Please select a company");
+      return;
+    }
 
     setLoading(true);
 
@@ -28,6 +44,7 @@ export default function RegisterEmployeeForm() {
         name,
         email,
         role: "EMPLOYEE",
+        companyId,
       });
 
       toast.success("Employee added successfully");
@@ -75,6 +92,34 @@ export default function RegisterEmployeeForm() {
               className="w-full rounded-2xl border border-white/8 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-violet-400/40"
             />
           </label>
+
+          {companies.length > 1 && (
+            <label className="space-y-2">
+              <span className="block text-xs uppercase tracking-[0.22em] text-white/35">
+                Company
+              </span>
+              <select
+                value={companyId}
+                onChange={(e) => setCompanyId(e.target.value)}
+                className="w-full rounded-2xl border border-white/8 bg-[#0d0d15] px-4 py-3 text-sm text-white outline-none focus:border-violet-400/40"
+              >
+                <option value="">Select a company</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {companies.length === 1 && (
+            <div className="space-y-2">
+              <span className="block text-xs uppercase tracking-[0.22em] text-white/35">
+                Company : {companies[0].name}
+              </span>
+            </div>
+          )}
 
           <div className="space-y-2">
             <span className="block text-xs uppercase tracking-[0.22em] text-white/35">

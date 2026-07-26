@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { OrgManagerHome } from "@/features/dashboard/orgManagerHome";
 import { CompanyManagerHome } from "@/features/dashboard/companyManagerHome";
+import { EmployeeHome } from "@/features/dashboard/EmployeeHome";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -24,27 +25,51 @@ async function renderDashboardForRole(
     case "org-manager": {
       const companies = await prisma.company.findMany({
         where: { organizationId: user.organization.id },
-        include: { users: true, calls: true },
+        include: {
+          users: true,
+          calls: true,
+          managerAssignments: {
+            include: {
+              user: { select: { id: true, name: true, email: true } },
+            },
+          },
+        },
         orderBy: { createdAt: "desc" },
       });
 
-      const recentCompanies = companies.slice(0, 5).map((c) => ({
-        id: c.id,
-        name: c.name,
-        manager: null,
-        employees: c.users.length,
-        createdAgo: timeAgo(c.createdAt),
-        hasManager: false,
-      }));
+      const recentCompanies = companies.slice(0, 5).map((c) => {
+        const managers = c.managerAssignments.map(
+          (a) => a.user.name ?? a.user.email,
+        );
+        return {
+          id: c.id,
+          name: c.name,
+          manager:
+            managers.length === 0
+              ? null
+              : managers.length === 1
+                ? managers[0]
+                : `${managers[0]} +${managers.length - 1}`,
+          employees: c.users.length,
+          createdAgo: timeAgo(c.createdAt),
+          hasManager: managers.length > 0,
+        };
+      });
 
-      const unassignedCompanies = companies.map((c) => ({
-        id: c.id,
-        name: c.name,
-        createdAgo: timeAgo(c.createdAt),
-      }));
+      const unassignedCompanies = companies
+        .filter((c) => c.managerAssignments.length === 0)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          createdAgo: timeAgo(c.createdAt),
+        }));
 
       const totalEmployees = companies.reduce((sum, c) => sum + c.users.length, 0);
       const totalCalls = companies.reduce((sum, c) => sum + c.calls.length, 0);
+
+      const managersAssigned = new Set(
+        companies.flatMap((c) => c.managerAssignments.map((a) => a.user.id)),
+      ).size;
 
       return (
         <OrgManagerHome
@@ -54,19 +79,32 @@ async function renderDashboardForRole(
           totalCalls={totalCalls}
           recentCompanies={recentCompanies}
           unassignedCompanies={unassignedCompanies}
+          managersAssigned={managersAssigned}
         />
       );
     }
 
     case "company-manager": {
-      if (!user.company) {
+      const assignments = await prisma.companyManagerAssignment.findMany({
+        where: { userId: user.id },
+        include: { company: { select: { id: true, name: true } } },
+      });
+
+      if (assignments.length === 0) {
         return <Placeholder label="No company assigned yet." />;
       }
+
+      const companyIds = assignments.map((a) => a.company.id);
+      const managedCompanies = assignments.map((a) => ({
+        id: a.company.id,
+        name: a.company.name,
+      }));
 
       const employees = await prisma.user.findMany({
         where: {
           role: { name: "EMPLOYEE" },
-          companyId: user.company.id,
+          companyId: { in: companyIds },
+          OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }],
         },
         orderBy: { createdAt: "desc" },
       });
@@ -81,15 +119,30 @@ async function renderDashboardForRole(
       return (
         <CompanyManagerHome
           user={user}
-          companyName={user.company.name}
+          companies={managedCompanies}
           employeesCount={employees.length}
           recentEmployees={recentEmployees}
         />
       );
     }
 
-    case "employee":
-      return <Placeholder label="Employee dashboard" />;
+    case "employee": {
+      const companyName = user.company?.name ?? "your company";
+
+      const leadsCount = user.company
+        ? await prisma.lead.count({
+            where: { companyId: user.company.id },
+          })
+        : 0;
+
+      return (
+        <EmployeeHome
+          user={user}
+          companyName={companyName}
+          leadsCount={leadsCount}
+        />
+      );
+    }
 
     default:
       return <Placeholder label="No dashboard available for your role." />;

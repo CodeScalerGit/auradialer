@@ -8,6 +8,8 @@ interface Employee {
   id: string;
   name: string | null;
   email: string;
+  company: string;
+  joinedAgo: string;
 }
 
 export default function EmployeesTable({
@@ -42,9 +44,11 @@ export default function EmployeesTable({
       </div>
 
       <div className="overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.03))]">
-        <div className="grid grid-cols-[1.6fr_1fr_auto] gap-4 border-b border-white/8 px-5 py-4 text-[11px] uppercase tracking-[0.22em] text-white/35">
+        <div className="grid grid-cols-[1.4fr_1.6fr_1fr_0.8fr_auto] gap-4 border-b border-white/8 px-5 py-4 text-[11px] uppercase tracking-[0.22em] text-white/35">
           <span>Employee</span>
           <span>Email</span>
+          <span>Company</span>
+          <span>Joined</span>
           <span></span>
         </div>
 
@@ -54,14 +58,16 @@ export default function EmployeesTable({
           employees.map((employee, index) => (
             <div
               key={employee.id}
-              className={`grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-[1.6fr_1fr_auto] sm:items-center ${
+              className={`grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-[1.4fr_1.6fr_1fr_0.8fr_auto] sm:items-center ${
                 index > 0 ? "border-t border-white/8" : ""
               }`}
             >
               <p className="text-sm font-semibold text-white">
                 {employee.name || "Unnamed"}
               </p>
-              <p className="text-sm text-white/70">{employee.email}</p>
+              <p className="text-sm text-white/70 break-all">{employee.email}</p>
+              <p className="text-sm text-white/70">{employee.company}</p>
+              <p className="text-sm text-white/70">{employee.joinedAgo}</p>
               <button
                 type="button"
                 onClick={() => handleRemove(employee.id)}

@@ -1,3 +1,5 @@
+import { Toaster } from "sonner";
+
 export default function AuthLayout({
   children,
 }: Readonly<{
@@ -12,6 +14,8 @@ export default function AuthLayout({
       <div className="relative w-full max-w-md rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,19,27,0.96),rgba(12,12,18,0.9))] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl">
         {children}
       </div>
+
+      <Toaster position="top-center" richColors />
     </div>
   );
 }
