@@ -89,13 +89,13 @@ export async function POST(req: NextRequest) {
             roleId: roleRecord.id,
             organizationId: targetOrgId,
             companyId: targetCompanyId,
-        } as any,
+        } as any, // name is dropped !!
     });
 
     return NextResponse.json(newUser, { status: 201 });
 }
 
-// GET /api/users - list direct reports, scoped by org/company
+// added: GET /api/users - list direct reports, scoped by org/compnay
 export async function GET() {
     const session = await getSession();
 
