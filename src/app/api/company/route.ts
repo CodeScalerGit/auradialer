@@ -20,7 +20,10 @@ async function getRequester() {
     }
 
     const requester = await prisma.user.findFirst({
-        where: { id: session.userId, deletedAt: null },
+        where: {
+            id: session.userId,
+            OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }],
+        },
         include: { role: true },
     });
 
