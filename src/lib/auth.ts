@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma"
 import jwt from "jsonwebtoken"
-import { signToken } from "./jwt";
 import { cookies } from "next/headers"
 
 export interface Session {
@@ -9,12 +8,12 @@ export interface Session {
 }
 
 export async function createSession(userId: string, email: string): Promise<void> {
-    const token = signToken({ userId, email });
+    const token = jwt.sign({ userId, email }, process.env.JWT_SECRET!, { expiresIn: "7d" });
 
     (await cookies()).set("auth-token", token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
+        sameSite: "strict", 
         maxAge: 7 * 24 * 60 * 60
     })
 }
@@ -41,7 +40,7 @@ export async function findUserByEmail(email: string) {
 }
 
 export function createUser(email: string, roleId: string) {
-    return prisma.user.create({ data: { email, password: "", roleId } });
+    return prisma.user.create({ data: { email, roleId } });
 }
 
 export function storeOTP(userId: string, otp: string) {

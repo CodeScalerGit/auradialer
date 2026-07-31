@@ -10,6 +10,7 @@ const callSelect = {
     targetContact: { select: { id: true, name: true, phoneNumber: true } },
     originatingNumber: { select: { id: true, number: true } },
     initiator: { select: { id: true, name: true, email: true } },
+    initiatorId: true,
     inboundCallFrom: true,
     scheduledAt: true,
     initiatedAt: true,
